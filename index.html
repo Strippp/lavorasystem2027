@@ -270,6 +270,30 @@ body[data-role=player] [data-inv],body[data-role=player] [data-konf],body[data-r
 .kat .item{flex-direction:row;align-items:center;gap:10px;padding:7px 0;cursor:pointer}
 .kat .item span{flex:1}.kat .item input{width:18px;height:18px;accent-color:var(--ac);flex:none}
 .saldo{cursor:pointer}.saldo .v{margin-bottom:6px}
+/* perbaikan tampilan HP: urutan menu dan isi yang melebar */
+@media(max-width:640px){
+.nav[data-go=dash]{order:1}.nav[data-go=jadwal]{order:2}.nav[data-go=add]{order:3}.nav[data-go=konf]{order:4}.nav[data-go=inv]{order:5}.nav[data-go=kal]{order:6}.nav[data-go=fee]{order:7}.nav[data-go=keu]{order:8}.nav[data-go=kas]{order:9}.nav[data-go=pinjam]{order:10}.nav[data-go=rmb]{order:11}
+.head>*{min-width:0;max-width:100%}.head .seg{display:flex;flex-wrap:wrap;width:100%;border-radius:18px}.head .seg button{flex:1 1 auto}
+.form{grid-template-columns:minmax(0,1fr)}.form>*,.detail>*,.two>*{min-width:0}.form input,.form select{max-width:100%;min-width:0}
+main .row{flex-wrap:wrap;max-width:100%}main .row .btn{white-space:normal;max-width:100%}[data-pilih]{white-space:normal;text-align:left;max-width:100%}
+}
+/* menu desktop */
+#desk{display:none}
+@media(min-width:641px){
+#side{display:none!important}
+body.ada-menu{--lm:216px;padding-left:var(--lm)}body.ada-menu.ciut{--lm:68px}
+body.ada-menu #desk{display:flex;flex-direction:column;gap:2px;position:fixed;left:0;top:var(--th,70px);bottom:0;width:var(--lm);box-sizing:border-box;padding:14px 10px;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);z-index:14;transition:width .2s}
+header .tools{margin-left:auto}body.ada-menu header{margin-left:calc(0px - var(--lm))}
+#desk hr{border:0;border-top:1px solid var(--line);margin:8px 6px}
+.di{position:relative;display:flex;flex:none;align-items:center;gap:12px;width:100%;min-height:40px;border:0;background:none;color:var(--mute);font:inherit;font-weight:500;text-align:left;padding:8px 14px;border-radius:12px;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.di:hover{background:var(--soft2);color:var(--ink)}.di.on{background:var(--pill);color:var(--pillink)}
+.di svg{width:18px;height:18px;flex:none}
+#desk .badge{margin-left:auto;background:var(--ac);color:var(--onac);border-radius:20px;font-size:11px;line-height:18px;padding:0 7px}
+#desk .ciut{margin-top:auto;font-size:13px}.ciut i{width:7px;height:7px;margin:0 5px;flex:none;border-left:2px solid;border-bottom:2px solid;transform:rotate(45deg)}
+body.ciut .ciut i{transform:rotate(225deg)}
+body.ciut .di{justify-content:center;padding:8px}body.ciut .di>span:not(.badge){display:none}
+body.ciut #desk .badge{position:absolute;top:0;right:0;font-size:10px;line-height:16px;padding:0 5px}
+}
 </style>
 <script>
 (function(){try{
@@ -314,6 +338,27 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const P={dash:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',plus:'M12 5v14M5 12h14',cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',grid:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2M14 17h2',fee:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',set:'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',search:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4',money:'M12 3v18M17 7c-1-2-9-3-9 2s9 3 9 8-8 4-10 2',piggy:'M4 8h16v11H4zM4 8l12-4v4M16 13h1',clock:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2',music:'M9 18V5l11-2v13M6 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6M17 13a3 3 0 1 0 0 6a3 3 0 1 0 0-6',down:'M12 4v11M7 11l5 5 5-5M5 20h14',x:'M6 6l12 12M18 6L6 18'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
 const MENU=[['dash','Dashboard','dash'],['add','Tambah Konser','plus'],['konf','Konfirmasi','clock'],['jadwal','Jadwal Konser','cal'],['kal','Kalender Konser','grid'],['fee','Fee','fee'],['inv','Invoice','down'],['rmb','Reimburse','money'],['keu','Keuangan','money'],['kas','Kas','piggy'],['pinjam','Simpan Pinjam','money'],['set','Setting','set']];
+// menu desktop: semua halaman tampil di bilah samping, bisa diciutkan jadi ikon
+const URUT_MENU=['dash',null,'add','konf','jadwal','kal',null,'keu','kas','fee','inv','rmb','pinjam',null,'set'];
+let ciut=innerWidth<1000;try{const c=localStorage.getItem('lavora_ciut');if(c)ciut=c==='1'}catch(e){}
+// ikon pembeda supaya tiga menu uang tidak terlihat sama saat diciutkan
+const garisIkon=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const IKON_MENU={rmb:garisIkon('M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'),pinjam:garisIkon('M4 8h15l-4-4M20 16H5l4 4')};
+function menuDesktop(notif){
+  let n=document.getElementById('desk');
+  if(!n){n=document.createElement('nav');n.id='desk';n.setAttribute('aria-label','Menu utama');document.body.append(n)}
+  const aktif=view==='detail'?back:view;let html='',garis=false;
+  URUT_MENU.forEach(id=>{
+    if(!id){garis=!!html;return}
+    const m=MENU.find(x=>x[0]===id);if(!m||!boleh(id))return;
+    if(garis){html+='<hr>';garis=false}
+    html+=`<button type="button" class="di ${aktif===id?'on':''}" data-go="${id}" title="${m[1]}" ${aktif===id?'aria-current="page"':''}>${IKON_MENU[id]||ic(m[2])}<span>${m[1]}</span>${notif[id]?`<span class="badge">${notif[id]}</span>`:''}</button>`;
+  });
+  n.innerHTML=html&&html+`<button type="button" class="di ciut" data-ciut title="${ciut?'Lebarkan menu':'Ciutkan menu'}" aria-label="${ciut?'Lebarkan menu':'Ciutkan menu'}"><i></i><span>Ciutkan menu</span></button>`;
+  document.body.classList.toggle('ada-menu',!!html);document.body.classList.toggle('ciut',ciut);
+  const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--th',h.offsetHeight+'px');
+}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-ciut]'))return;ciut=!ciut;try{localStorage.setItem('lavora_ciut',ciut?'1':'0')}catch(x){}render(true)});
 const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(Math.round(n||0)).toLocaleString('id-ID');
@@ -478,7 +523,8 @@ function render(force){
   $('#boot').classList.toggle('off',mode!=='load');
   const up=konser().filter(c=>c.tanggal>=today()).length;
   const adm=peran()==='admin',notif={jadwal:up,konf:adm?Object.values(D().konser).filter(c=>c.menunggu).length:0,rmb:adm?people('reimburse').filter(x=>!x.dibayar).length:0};
-  $('#side').innerHTML=MENU.filter(m=>boleh(m[0])).map(m=>`<button title="${m[1]}" class="nav ${(view==='detail'?back:view)===m[0]?'on':''}" data-go="${m[0]}">${ic(m[2])}<span class="pj">${m[1]}</span><span class="pd">${{dash:'Beranda',add:'Tambah',jadwal:'Jadwal',kal:'Kalender',fee:'Fee',set:'Setting',keu:'Keuangan',kas:'Kas',pinjam:'Pinjam',rmb:'Reimburse'}[m[0]]}</span>${notif[m[0]]?`<span class="badge">${notif[m[0]]}</span>`:''}</button>`).join('');
+  $('#side').innerHTML=MENU.filter(m=>boleh(m[0])).map(m=>`<button title="${m[1]}" class="nav ${(view==='detail'?back:view)===m[0]?'on':''}" data-go="${m[0]}">${ic(m[2])}<span class="pj">${m[1]}</span><span class="pd">${{dash:'Beranda',add:'Tambah',konf:'Konfirmasi',inv:'Invoice',jadwal:'Jadwal',kal:'Kalender',fee:'Fee',set:'Setting',keu:'Keuangan',kas:'Kas',pinjam:'Pinjam',rmb:'Reimburse'}[m[0]]}</span>${notif[m[0]]?`<span class="badge">${notif[m[0]]}</span>`:''}</button>`).join('');
+  menuDesktop(notif);
   $('#sync').textContent=mode==='sheet'?'Data tersimpan di Google Sheet.':mode==='error'?'Belum terhubung ke Google Sheet.':'Menghubungkan ke Google Sheet…';
   $('#state').textContent=demo?'Mode contoh':mode==='load'?'Memuat…':mode==='error'?'Gagal memuat':'Google Sheet';
   $('#banner').innerHTML=demo?'<div class="note"><span>Kamu sedang melihat <b>data contoh</b>. Tidak ada yang disimpan.</span><button class="btn s" data-act="exitdemo">Keluar dari mode contoh</button></div>':mode==='error'?`<div class="note"><span>${galat==='belum-diatur'?'Jalankan fungsi setup di Apps Script dulu.':galat==='kode'?'User ID atau password salah.':galat==='masuk'?'Silakan masuk terlebih dahulu.':'Google Sheet tidak bisa dibaca. Periksa koneksi dan deployment Apps Script.'}</span><button class="btn s" data-act="retry">Coba lagi</button></div>`:'';
@@ -551,28 +597,30 @@ async function unggahBukti(nama){
 }
 // ===== Tambah Konser, Form DP, Form Pelunasan =====
 let addTab='konser',pay={id:'',cari:'',tgl:'',tanggal:'',nominal:0};
-const addSeg=()=>`<div class="seg">${[['konser','Tambah Konser'],['dp','Form DP'],['lunas','Form Pelunasan']].map(t=>`<button type="button" class="${addTab===t[0]?'on':''}" data-atab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+const addSeg=()=>`<div class="seg">${[['konser','Tambah Konser'],['dp','Form Tambah DP'],['lunas','Form Pelunasan']].map(t=>`<button type="button" class="${addTab===t[0]?'on':''}" data-atab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
 const cocok=c=>(!pay.tgl||c.tanggal===pay.tgl)&&(c.nama+' '+c.tempat+' '+(c.kota||'')).toLowerCase().includes(pay.cari.toLowerCase());
 function payDraft(){
   const c=D().konser[pay.id];if(!c)return null;
-  return addTab==='dp'?{...c,dp:pay.nominal,dpTgl:pay.tanggal,lunas:(!!c.lunasTgl&&!!c.lunas)||(!!+c.fee&&pay.nominal>=c.fee)}:{...c,lunas:true,lunasTgl:pay.tanggal,lunasNom:pay.nominal};
+  const total=(+c.dp||0)+pay.nominal;
+  return addTab==='dp'?(pay.nominal?{...c,dp:total,dpTgl:pay.tanggal,dpRiwayat:[...(c.dpRiwayat||[]),{tanggal:pay.tanggal,nominal:pay.nominal,bukti:''}],lunas:!!c.lunas||(!!+c.fee&&total>=c.fee)}:c):{...c,lunas:true,lunasTgl:pay.tanggal,lunasNom:pay.nominal};
 }
 function pilihBayar(id){
   const c=D().konser[id];buktiFile=null;liveUrl='';
-  pay={...pay,id:c?id:'',tanggal:(c&&(addTab==='dp'?c.dpTgl:c.lunasTgl))||today(),nominal:!c?0:addTab==='dp'?+c.dp||0:Math.max(c.fee-(+c.dp||0),0)};
+  pay={...pay,id:c?id:'',tanggal:(c&&(addTab==='dp'?'':c.lunasTgl))||today(),nominal:!c||addTab==='dp'?0:Math.max(c.fee-(+c.dp||0),0)};
 }
 function vBayar(){
-  const nm=addTab==='dp'?'DP':'Pelunasan',c=D().konser[pay.id],l=Object.values(D().konser).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
-  const bukti=c&&(addTab==='dp'?c.bukti:c.buktiLunas),beres=c&&addTab==='lunas'&&c.lunas;
+  const nm=addTab==='dp'?'Tambah DP':'Pelunasan',c=D().konser[pay.id],l=Object.values(D().konser).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+  const bukti=c&&(addTab==='dp'?c.bukti:c.buktiLunas),beres=c&&c.lunas;
   const kv=(n,v)=>`<div class="kv full"><span>${n}</span><b>${v}</b></div>`;
   if(c)setTimeout(gambarLive);
-  return `<div class="head"><div><h1>Form ${nm}</h1><div class="mute">Cari konser lewat nama atau tanggal, lalu isi data ${nm}.</div></div>${addSeg()}</div>
+  return `<div class="head"><div><h1>Form ${nm}</h1><div class="mute">Cari konser lewat nama atau tanggal, lalu ${addTab==='dp'?'tambahkan uang masuk':'isi data pelunasan'}.</div></div>${addSeg()}</div>
   <div class="card form"><label>Nama Konser<input class="f" id="pcari" value="${esc(pay.cari)}" placeholder="Ketik nama, tempat, atau kota"></label><label>Tanggal Konser<input class="f" type="date" id="ptgl" value="${pay.tgl}"></label>
   <div class="full row" style="flex-wrap:wrap">${l.map(x=>`<button type="button" class="btn s ${x.id===pay.id?'p':''}" data-pilih="${esc(x.id)}" ${cocok(x)?'':'hidden'}>${esc(x.nama)} · ${dt(x.tanggal)}${x.menunggu?' (menunggu)':''}</button>`).join('')||'<span class="small mute">Belum ada konser.</span>'}</div></div>
-  ${c?`<div class="two tambah"><form class="card form" id="fbayar"><h2 class="full">${esc(c.nama)}</h2>${kv('Tanggal konser',dt(c.tanggal))}${kv('Tempat',esc(c.tempat)+(c.kota?', '+esc(c.kota):''))}${kv('Contact person',esc([c.cpNama,c.cpWa].filter(Boolean).join(' · ')||'-'))}${kv('Total fee',rp(c.fee))}${kv('DP tercatat',rp(+c.dp||0))}${kv('Sisa pelunasan',rp(owed(c)))}
+  ${c?`<div class="two tambah"><form class="card form" id="fdpl"><h2 class="full">${esc(c.nama)}</h2>${kv('Tanggal konser',dt(c.tanggal))}${kv('Tempat',esc(c.tempat)+(c.kota?', '+esc(c.kota):''))}${kv('Contact person',esc([c.cpNama,c.cpWa].filter(Boolean).join(' · ')||'-'))}${kv('Total fee',rp(c.fee))}${kv('DP tercatat',rp(+c.dp||0))}${kv('Sisa pelunasan',rp(owed(c)))}
   ${beres?`<p class="full"><span class="tag ok">Konser ini sudah lunas${c.lunasTgl?' · '+dt(c.lunasTgl):''}</span></p>`:`<label>Tanggal ${nm}<input class="f" type="date" name="tanggal" value="${pay.tanggal}" required></label><label>Nominal ${nm} (Rp)<input class="f" name="nominal" data-money inputmode="numeric" value="${pay.nominal?fm(pay.nominal):''}" required></label><label class="full">Bukti Transfer (foto atau PDF, maks. 10 MB)<input class="f" type="file" id="bukti" accept="image/*,application/pdf"><span class="small mute" id="buktinama">${buktiFile?'Terpilih: '+esc(buktiFile.file.name):''}</span></label><div class="full row" style="justify-content:flex-end"><button class="btn p">Simpan ${nm}</button></div>`}
+  ${addTab==='dp'&&(c.dpRiwayat||[]).length?`<div class="full"><b>Riwayat tambahan DP</b>${c.dpRiwayat.map(r=>`<div class="kv"><span>${dt(r.tanggal)}${/^https:\/\//.test(r.bukti||'')?` · <a href="${esc(r.bukti)}" target="_blank" rel="noopener">bukti</a>`:''}</span><b>${rp(r.nominal)}</b></div>`).join('')}</div>`:''}
   ${/^https:\/\//.test(bukti||'')?`<div class="full"><a class="btn s" href="${esc(bukti)}" target="_blank" rel="noopener">Lihat bukti ${nm} tersimpan</a></div>`:''}</form>
-  <div class="sisi"><div class="card"><h2 style="margin-bottom:10px">Invoice ${nm}</h2><img id="liveinv" alt="Pratinjau invoice ${nm}" ${liveUrl?`src="${liveUrl}"`:''}><div class="row" style="margin-top:12px"><button type="button" class="btn p" data-invbayar="pdf">Unduh PDF</button></div></div></div></div>`:''}`;
+  <div class="sisi"><div class="card"><h2 style="margin-bottom:10px">Invoice ${addTab==='dp'?'DP':nm}</h2><img id="liveinv" alt="Pratinjau invoice ${nm}" ${liveUrl?`src="${liveUrl}"`:''}><div class="row" style="margin-top:12px"><button type="button" class="btn p" data-invbayar="pdf">Unduh PDF</button></div></div></div></div>`:''}`;
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-atab],[data-pilih],[data-invbayar]');if(!b)return;
@@ -589,23 +637,25 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='pcari'||t.id==='ptgl'){pay[t.id==='pcari'?'cari':'tgl']=t.value;document.querySelectorAll('[data-pilih]').forEach(b=>{const c=D().konser[b.dataset.pilih];b.hidden=!c||!cocok(c)});return}
-  if(t.closest('#fbayar')&&(t.name==='tanggal'||t.name==='nominal')){pay[t.name]=t.name==='nominal'?toN(t.value):t.value;gambarLive()}
+  if(t.closest('#fdpl')&&(t.name==='tanggal'||t.name==='nominal')){pay[t.name]=t.name==='nominal'?toN(t.value):t.value;gambarLive()}
 });
 document.addEventListener('submit',async e=>{
-  if(e.target.id!=='fbayar')return;e.preventDefault();
+  if(e.target.id!=='fdpl')return;e.preventDefault();
   const c=D().konser[pay.id],btn=e.target.querySelector('.btn.p'),dp=addTab==='dp';if(!c)return;
   if(!pay.tanggal||!pay.nominal)return toast('Isi tanggal dan nominal');
-  if(dp&&pay.nominal>c.fee)return toast('DP tidak boleh melebihi total fee');
+  if(dp&&(+c.dp||0)+pay.nominal>c.fee)return toast('Total DP tidak boleh melebihi total fee');
   if(!dp&&pay.nominal!==c.fee-(+c.dp||0))return toast('Nominal pelunasan harus sama dengan sisa '+rp(owed(c)));
   if(!demo&&mode!=='sheet')return toast('Belum terhubung ke Google Sheet');
   btn.disabled=true;
-  let url=(dp?c.bukti:c.buktiLunas)||'';
+  let url=dp?'':c.buktiLunas||'';
   if(buktiFile&&!demo){
     toast('Mengunggah bukti transfer…');
     try{url=await unggahBukti((dp?'DP ':'Pelunasan ')+pay.tanggal+' '+c.nama)}
     catch(x){btn.disabled=false;return toast('Gagal mengunggah bukti: '+x.message)}
   }
-  if(await save('konser',c.id,{...payDraft(),[dp?'bukti':'buktiLunas']:url})){buktiFile=null;render(true);toast((dp?'DP':'Pelunasan')+' tersimpan')}
+  const baru=payDraft();
+  if(dp){baru.dpRiwayat.at(-1).bukti=url;baru.bukti=c.bukti||url}else baru.buktiLunas=url;
+  if(await save('konser',c.id,baru)){pilihBayar(c.id);render(true);toast((dp?'Tambahan DP':'Pelunasan')+' tersimpan')}
   else btn.disabled=false;
 });
 // pengeluaran default di detail konser; Uang Jalan hanya diisi sekali supaya bisa diubah atau dihapus
@@ -623,10 +673,9 @@ function isiDefaultKeluar(c){
 }
 function vAdd(){
   if(addTab!=='konser')return vBayar();
-  delete draft.dp;
   const d=draft,fld=(k,l,t,ph,cls='')=>`<label class="${cls}">${l}<input class="f" name="${k}" type="${t}" value="${esc(d[k]||'')}" placeholder="${ph}" ${k==='ig'?'':'required'} ${k==='fee'||k==='dp'?'inputmode="numeric" data-money':''}></label>`;
   return `<div class="head"><div><h1>Tambah Konser</h1><div class="mute">Catat job panggungan baru dan buat invoice tagihan.</div></div>${addSeg()}</div>
-  <div class="two tambah"><form class="card form" id="fadd">${fld('nama','Nama Event','text','mis. Pensi SMA 1','full')}${fld('tanggal','Tanggal','date','')}${fld('tempat','Tempat Konser','text','Nama venue')}${fld('kota','Kota','text','mis. Tegal')}${fld('fee','Total Fee (Rp)','text','0')}${fld('cpNama','Nama CP Event','text','Nama contact person')}${fld('cpWa','Nomor CP Event','tel','08…')}${fld('ig','Instagram Konser','text','@namaevent','full')}<fieldset class="full inc"><legend>Include</legend>${[['makan','Makan Berat'],['transport','Transportasi'],['lain','Lainnya']].map(o=>`<label><input type="checkbox" name="${o[0]}" ${d[o[0]]?'checked':''}> ${o[1]}</label>`).join('')}<input class="f" name="lainTeks" aria-label="Include lainnya" placeholder="Tulis include lainnya, mis. Penginapan" value="${esc(d.lainTeks||'')}"></fieldset><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-act="reset">Kosongkan</button><button class="btn p">Simpan Konser</button></div></form>
+  <div class="two tambah"><form class="card form" id="fadd">${fld('nama','Nama Event','text','mis. Pensi SMA 1','full')}${fld('tanggal','Tanggal','date','')}${fld('tempat','Tempat Konser','text','Nama venue')}${fld('kota','Kota','text','mis. Tegal')}${fld('fee','Total Fee (Rp)','text','0')}<label>Uang Muka / DP (Rp)<input class="f" name="dp" inputmode="numeric" data-money value="${esc(d.dp||'')}" placeholder="0"></label>${fld('cpNama','Nama CP Event','text','Nama contact person')}${fld('cpWa','Nomor CP Event','tel','08…')}${fld('ig','Instagram Konser','text','@namaevent','full')}<fieldset class="full inc"><legend>Include</legend>${[['makan','Makan Berat'],['transport','Transportasi'],['lain','Lainnya']].map(o=>`<label><input type="checkbox" name="${o[0]}" ${d[o[0]]?'checked':''}> ${o[1]}</label>`).join('')}<input class="f" name="lainTeks" aria-label="Include lainnya" placeholder="Tulis include lainnya, mis. Penginapan" value="${esc(d.lainTeks||'')}"></fieldset><label class="full">Bukti Transfer (foto atau PDF, maks. 10 MB)<input class="f" type="file" id="bukti" accept="image/*,application/pdf"><span class="small mute" id="buktinama">${buktiFile?'Terpilih: '+esc(buktiFile.file.name):''}</span></label><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-act="reset">Kosongkan</button><button class="btn p">Simpan Konser</button></div></form>
   <div class="sisi"><div class="card"><h2 style="margin-bottom:10px">Invoice Tagihan</h2><img id="liveinv" alt="Pratinjau invoice tagihan" ${liveUrl?`src="${liveUrl}"`:''}><div class="row" style="margin-top:12px"><button type="button" class="btn p" data-invbaru="pdf">Unduh PDF</button></div></div><div class="card"><h2>Ringkasan</h2><div id="preview">${preview()}</div></div></div></div>`;
 }
 let liveUrl='',liveJeda,liveKe=0;
@@ -659,7 +708,7 @@ document.addEventListener('click',async e=>{
   b.disabled=false;
 });
 function preview(){gambarLive();const fee=toN(draft.fee),dp=toN(draft.dp);
-  return `<div class="kv"><span>Total Fee</span><b>${rp(fee)}</b></div><p class="small mute">Kas, fee crew, kas fee freelance (bulanan), dan pengeluaran diisi di detail konser. DP dan pelunasan diisi lewat tombol di atas.</p>`}
+  return `<div class="kv"><span>Total Fee</span><b>${rp(fee)}</b></div><div class="kv"><span>Uang Muka</span><b>${rp(dp)}</b></div><div class="kv total"><span>Sisa pelunasan</span><b>${rp(Math.max(fee-dp,0))}</b></div><p class="small mute">Kas, fee crew, kas fee freelance (bulanan), dan pengeluaran diisi di detail konser. Tambahan DP dan pelunasan diisi lewat tombol di atas.</p>`}
 
 let jbulan='',jsort='';
 function vJadwal(){
@@ -1554,7 +1603,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f));
   if(f.id==='fadd'){
-    const fee=toN(v.fee),dp=0;
+    const fee=toN(v.fee),dp=toN(v.dp);
     if(!v.nama.trim()||!v.tempat.trim()||!v.kota.trim()||!fee)return toast('Lengkapi nama, tempat, kota, dan total fee');
     if(dp>fee)return toast('Uang muka tidak boleh melebihi total fee');
     const s=D().setting,id=draft.idKonser||uid(),btn=f.querySelector('.btn.p');btn.disabled=true;
@@ -1565,7 +1614,7 @@ document.addEventListener('submit',async e=>{
       try{bukti=await unggahBukti(v.tanggal+' '+v.nama.trim())}
       catch(x){btn.disabled=false;return toast('Gagal mengunggah bukti: '+x.message)}
     }
-    const ok=await save('konser',id,{bukti,id,menunggu:true,nama:v.nama.trim(),tanggal:v.tanggal,tempat:v.tempat.trim(),kota:v.kota.trim(),fee,dp,lunas:false,ig:v.ig.trim(),makan:!!v.makan,transport:!!v.transport,lainnya:v.lain?v.lainTeks.trim():'',cpNama:v.cpNama.trim(),cpWa:v.cpWa.trim(),kas:{mode:'rp',val:0},pengeluaran:[],crew:people('crew').map(p=>({id:p.id,nama:p.nama,fee:+p.fee||0}))});
+    const ok=await save('konser',id,{bukti,id,menunggu:true,nama:v.nama.trim(),tanggal:v.tanggal,tempat:v.tempat.trim(),kota:v.kota.trim(),fee,dp,lunas:!!fee&&dp===fee,dpTgl:dp?today():'',ig:v.ig.trim(),makan:!!v.makan,transport:!!v.transport,lainnya:v.lain?v.lainTeks.trim():'',cpNama:v.cpNama.trim(),cpWa:v.cpWa.trim(),kas:{mode:'rp',val:0},pengeluaran:[],crew:people('crew').map(p=>({id:p.id,nama:p.nama,fee:+p.fee||0}))});
     btn.disabled=false;
     if(ok){buktiFile=null;draft={};try{localStorage.removeItem('lavora_draft')}catch(x){}go(boleh('konf')?'konf':'kal');toast('Konser menunggu konfirmasi')}
   }
