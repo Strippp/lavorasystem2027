@@ -425,7 +425,7 @@ const dt=(s,o={day:'numeric',month:'short',year:'numeric'})=>new Date(s+'T00:00'
 const blank=()=>({konser:{},anggota:{},setting:{kasMode:'persen',kasVal:10,target:100000000}});
 const WEB_APP='https://script.google.com/macros/s/AKfycbwnE_dMiFn4o37NBjSFvVQ_6zapaTHZwSP63ukL0k0BdXFWt2e5K4NXOvrjc5bMuhb0/exec';
 let real=blank(),demo=null,mode='load',galat='',versi=0,antre=0,akun=null;
-const HAK={admin:['dash','add','konf','jadwal','kal','detail','fee','inv','rmb','keu','kas','riwayat','merch','pinjam','set'],operator:['add','kal','inv','merch'],player:['dash','kal','kas'],reimburse:['rmb']};
+const HAK={admin:['dash','add','konf','jadwal','kal','detail','fee','inv','rmb','keu','kas','riwayat','merch','pinjam','set'],operator:['add','kal','inv','merch'],player:['dash','kal','kas','riwayat'],reimburse:['rmb']};
 const peran=()=>akun?.peran||'',boleh=v=>(HAK[peran()]||[]).includes(v);
 try{akun=JSON.parse(sessionStorage.getItem('lavora_akun'))}catch(e){}
 const simpanAkun=()=>{try{akun?sessionStorage.setItem('lavora_akun',JSON.stringify(akun)):sessionStorage.removeItem('lavora_akun')}catch(e){}};
@@ -499,7 +499,7 @@ async function kirim(isi){
   finally{antre--}
   real=next;simpanSetting();render();return true;
 }
-const PERAN_KUNCI=[['admin','Admin','Akses penuh ke semua menu'],['operator','Operator','Tambah konser, kalender, invoice, dan merchandise'],['Player','Player','Lihat dashboard, kalender, dan kas'],['Reimburse','Reimburse','Ajukan reimburse']];
+const PERAN_KUNCI=[['admin','Admin','Akses penuh ke semua menu'],['operator','Operator','Tambah konser, kalender, invoice, dan merchandise'],['Player','Player','Lihat dashboard, kalender, kas, dan riwayat'],['Reimburse','Reimburse','Ajukan reimburse']];
 function mintaKode(){
   const a=$('#ask'),salah=!!akun&&mode==='error'&&galat!=='masuk',lama=salah?akun.user:'',pesan=!salah?'':galat==='kode'?'User ID atau password salah.':'Gagal terhubung: '+galat+'. Pastikan Code.gs terbaru sudah di-deploy.';akun=null;simpanAkun();
   const jam=new Date().getHours(),salam=jam<11?'Selamat pagi':jam<15?'Selamat siang':jam<19?'Selamat sore':'Selamat malam';
@@ -806,9 +806,11 @@ function vKal(){
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px"><div><h2 style="font-size:20px">${first.toLocaleDateString('id-ID',{month:'long',year:'numeric'})}</h2><div class="mute small">${list.length} konser bulan ini</div></div><div class="row"><button class="btn s" data-cal="-1" aria-label="Bulan sebelumnya">‹</button><button class="btn s" data-cal="0">Hari ini</button><button class="btn s" data-cal="1" aria-label="Bulan berikutnya">›</button></div></div>
   <div class="cal">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map((h,i)=>`<div class="dow ${i?'':'sun'}">${h}</div>`).join('')}${cells}</div>
   <div class="row small" style="margin-top:14px"><span class="tag ok">Lunas</span><span class="tag w">DP masuk</span><span class="tag">Belum DP</span></div></div>
-  <div class="card"><h2 style="margin-bottom:12px">Konser Bulan Ini</h2>${table(list,q()?'Tidak ada konser yang cocok dengan pencarian.':'Belum ada konser di bulan ini.')}</div>`;
+  <div class="card"><h2 style="margin-bottom:12px">Konser Bulan Ini</h2>${peran()==='player'?tabelPlayer(list):table(list,q()?'Tidak ada konser yang cocok dengan pencarian.':'Belum ada konser di bulan ini.')}</div>`;
 }
 
+// akun player: tanpa informasi keuangan
+const tabelPlayer=l=>l.length?`<div class="tw"><table><thead><tr><th>Tanggal</th><th>Nama Event</th><th>Tempat</th></tr></thead><tbody>${l.map(c=>`<tr><td>${dt(c.tanggal)}</td><td><b>${esc(c.nama)}</b></td><td>${esc([c.tempat,c.kota].filter(Boolean).join(', '))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Belum ada konser di bulan ini.</div>';
 let kbulan='';
 const bayarLuar=()=>D().setting.bayar||[];
 // ===== status pembayaran per item dan saldo =====
@@ -1223,7 +1225,7 @@ document.addEventListener('click',async e=>{
 });
 
 let fproj='';
-const feeSeg=()=>`<div class="seg">${[['project','Fee Project'],['personil','Fee Personil'],['crew','Fee Crew']].map(t=>`<button class="${ftab===t[0]?'on':''}" data-ftab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+const feeSeg=()=>`<div class="seg">${[['project','Fee Project'],['personil','Fee Personil'],['crew','Fee Crew'],['freelance','Fee Freelance']].map(t=>`<button class="${ftab===t[0]?'on':''}" data-ftab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
 const fpilih=new Set();
 const penerima=c=>{const k=calc(c);return [...k.bagi.map(x=>({id:x.id,nama:x.nama,tipe:'Personil',n:+x.nominal||0})),...(c.crew||[]).map(x=>({id:x.id,nama:x.nama,tipe:'Crew',n:+x.fee||0}))]};
 // status pengeluaran, cashback, dan setoran kas langsung dari Fee Project
@@ -1457,7 +1459,28 @@ async function pdfInvoice(c,jenis,format,intip){
   return format==='png'?byte('image/png'):pdfDariGambar([byte('image/jpeg',.95)],W*2,H*2);
 }
 
+// Fee Freelance: gaji bulanan, dicatat sebagai pengeluaran kas supaya saldo, Riwayat, dan laporan ikut terhitung
+function vFreelance(){
+  const l=kasKeluar().filter(x=>x.freelance).sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+  return `<div class="head"><div><h1>Fee</h1><div class="mute">Gaji bulanan freelance.</div></div>${feeSeg()}</div>
+  <form class="card form" id="ffree"><h2 class="full">Form Fee Freelance</h2><label>Tanggal<input class="f" type="date" name="tanggal" value="${today()}" required></label><label>Nama<input class="f" name="nama" required></label><label>Bidang Freelance<input class="f" name="bidang" placeholder="Mis. desain, dokumentasi, admin" required></label><label>Nominal (Rp)<input class="f" name="jumlah" data-money inputmode="numeric" required></label><label>Diambil dari<select class="f" name="sumber">${Object.entries(SUMBER_BAYAR).map(([k,n])=>`<option value="${k}" ${k==='gaji'?'selected':''}>${n}</option>`).join('')}</select></label><label class="full">Keterangan<input class="f" name="ket" placeholder="Boleh dikosongkan"></label><div class="full row" style="justify-content:space-between"><span class="small mute">Saldo Kas Fee Freelance: ${rp(saldoKas().gaji.saldo)}</span><button class="btn p">Simpan fee freelance</button></div></form>
+  <div class="card"><h2 style="margin-bottom:12px">Riwayat Fee Freelance</h2>${l.length?`<div class="kv total"><span>Total</span><b>${rp(sum(l,x=>+x.jumlah||0))}</b></div><div class="tw"><table><thead><tr><th>Tanggal</th><th>Nama</th><th>Bidang</th><th>Keterangan</th><th>Diambil dari</th><th class="num">Nominal</th><th></th></tr></thead><tbody>${l.map(x=>`<tr><td>${dt(x.tanggal)}</td><td><b>${esc(x.freelance.nama)}</b></td><td>${esc(x.freelance.bidang)}</td><td>${esc(x.freelance.ket||'-')}</td><td>${SUMBER_BAYAR[x.sumber]||'-'}</td><td class="num">${rp(x.jumlah)}</td><td><button type="button" class="btn s d" data-hfree="${esc(x.id)}">Hapus</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Belum ada riwayat.</div>'}</div>`;
+}
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='ffree')return;e.preventDefault();
+  const v=Object.fromEntries(new FormData(e.target)),jumlah=toN(v.jumlah),nama=v.nama.trim(),bidang=v.bidang.trim(),ket=v.ket.trim(),btn=e.target.querySelector('.btn.p');
+  if(!v.tanggal||!nama||!bidang||!jumlah)return toast('Isi nama, bidang, dan nominal');
+  if(jumlah>saldoSumber(v.sumber))return toast('Saldo '+SUMBER_BAYAR[v.sumber]+' tidak cukup');
+  btn.disabled=true;
+  if(await saveSet({...D().setting,kasKeluar:[...(D().setting.kasKeluar||[]),{id:uid(),tanggal:v.tanggal,ket:'Gaji',jumlah,sumber:v.sumber,catatan:['Fee Freelance',nama,bidang,ket].filter(Boolean).join(' · '),freelance:{nama,bidang,ket}}]})){render(true);toast('Fee freelance tersimpan')}
+  else btn.disabled=false;
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-hfree]');if(!b)return;
+  ask('Hapus fee freelance ini?','Hapus',async()=>{if(await saveSet({...D().setting,kasKeluar:(D().setting.kasKeluar||[]).filter(x=>x.id!==b.dataset.hfree)})){render(true);toast('Dihapus')}});
+});
 function vFee(){
+  if(ftab==='freelance')return vFreelance();
   if(ftab==='project')return vFeeProject();
   const years=[...new Set(konser().map(c=>c.tanggal.slice(0,4)))].sort().reverse();
   const l=konser().filter(c=>match(c)&&(fyear==='all'||c.tanggal.startsWith(fyear))).reverse();
@@ -1946,18 +1969,20 @@ html.gerak .kunci.masuk form>*{animation:naik .55s cubic-bezier(.2,.8,.2,1) back
 <script>
 // filter tampil/sembunyi kartu di Dashboard dan Keuangan, diingat di perangkat ini
 (function(){
-  var wadah=document.getElementById('view'),buka=false,sembunyi={};
+  var wadah=document.getElementById('view'),buka=false,bukaPlayer=false,sembunyi={};
   if(!wadah)return;
   try{sembunyi=JSON.parse(localStorage.getItem('lavora_sembunyi'))||{}}catch(e){}
   function simpan(){try{localStorage.setItem('lavora_sembunyi',JSON.stringify(sembunyi))}catch(e){}}
-  function judul(c){var j=c.querySelector('h2,.t,summary');return j?j.textContent.replace(/\(\d+\)/g,'').trim():''}
+  function judul(c){var j=c.querySelector('h2,.t,summary');return j?j.textContent.replace(/\(\d+\)|\b20\d\d\b/g,'').trim():''}
   function kartu(){return Array.prototype.filter.call(wadah.querySelectorAll('.card'),function(c){return !c.parentElement.closest('.card,.tampil')&&judul(c)})}
   function terapkan(){
     if(view!=='dash'&&view!=='keu')return;
-    var l=kartu(),mati=sembunyi[view]||[];
+    var player=peran()==='player',l=kartu(),mati=player?(view==='dash'?D().setting.playerDash||[]:[]):sembunyi[view]||[];
     l.forEach(function(c){var h=mati.indexOf(judul(c))>=0;if(c.hidden!==h)c.hidden=h});
     var nama=l.map(judul).filter(function(x,i,a){return a.indexOf(x)===i}),kunci=view+'|'+nama.join('|');
-    var d=wadah.querySelector('.tampil');
+    if(player){wadah.querySelectorAll('.tampil').forEach(function(x){x.remove()});return}
+    if(view==='dash'&&peran()==='admin')panelPlayer(nama);
+    var d=wadah.querySelector('.tampil:not(.untuk-player)');
     if(d&&d.dataset.k===kunci)return;
     if(d)d.remove();
     if(!nama.length)return;
@@ -1970,6 +1995,23 @@ html.gerak .kunci.masuk form>*{animation:naik .55s cubic-bezier(.2,.8,.2,1) back
     var kepala=wadah.querySelector('.head');
     if(kepala)kepala.after(d);else wadah.prepend(d);
   }
+  // admin memilih kartu yang terlihat di Dashboard akun Player (tersimpan di Google Sheet)
+  function panelPlayer(nama){
+    var mati=D().setting.playerDash||[],k=nama.join('|')+'#'+mati.join('|'),d=wadah.querySelector('.untuk-player');
+    if(!nama.length||d&&d.dataset.k===k)return;
+    if(d)d.remove();
+    d=document.createElement('details');d.className='tampil untuk-player';d.dataset.k=k;d.open=bukaPlayer;
+    d.innerHTML='<summary>Atur Dashboard Player</summary><div class="isi"></div>';
+    nama.forEach(function(n){var lb=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=mati.indexOf(n)<0;c.dataset.player=n;lb.append(c,' '+n);d.lastChild.append(lb)});
+    d.addEventListener('toggle',function(){bukaPlayer=d.open});
+    var kepala=wadah.querySelector('.head');
+    if(kepala)kepala.after(d);else wadah.prepend(d);
+  }
+  wadah.addEventListener('change',async function(e){
+    var p=e.target.dataset.player;
+    if(p){e.stopPropagation();var daftar=(D().setting.playerDash||[]).filter(function(x){return x!==p});if(!e.target.checked)daftar.push(p);
+      bukaPlayer=true;if(await saveSet(Object.assign({},D().setting,{playerDash:daftar}))){render(true);toast('Tampilan Player disimpan')}return}
+  });
   wadah.addEventListener('change',function(e){
     var n=e.target.dataset.tampil;if(!n)return;e.stopPropagation();
     var m=(sembunyi[view]||[]).filter(function(x){return x!==n});if(!e.target.checked)m.push(n);sembunyi[view]=m;simpan();terapkan();
