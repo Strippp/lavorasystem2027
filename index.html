@@ -1227,6 +1227,15 @@ document.addEventListener('click',async e=>{
 let fproj='';
 const feeSeg=()=>`<div class="seg">${[['project','Fee Project'],['personil','Fee Personil'],['crew','Fee Crew'],['freelance','Fee Freelance']].map(t=>`<button class="${ftab===t[0]?'on':''}" data-ftab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
 const fpilih=new Set();
+// urutan dan pencarian daftar konser di Fee Project
+let fpurut='desc',fpcari='';
+const teksFP=c=>[c.nama,c.tempat,c.kota,dt(c.tanggal),dt(c.tanggal,{day:'numeric',month:'long',year:'numeric'})].join(' ').toLowerCase();
+const cocokFP=teks=>fpcari.toLowerCase().split(/\s+/).every(k=>teks.includes(k));
+document.addEventListener('input',e=>{
+  if(e.target.id!=='fpcari')return;fpcari=e.target.value.trim();let n=0;
+  document.querySelectorAll('[data-fpbaris]').forEach(x=>{x.hidden=!cocokFP(x.dataset.fpbaris);if(!x.hidden)n++});
+  $('#fpjumlah').textContent=n+' konser';$('#fpkosong').hidden=!!n;
+});
 const penerima=c=>{const k=calc(c);return [...k.bagi.map(x=>({id:x.id,nama:x.nama,tipe:'Personil',n:+x.nominal||0})),...(c.crew||[]).map(x=>({id:x.id,nama:x.nama,tipe:'Crew',n:+x.fee||0}))]};
 // status pengeluaran, cashback, dan setoran kas langsung dari Fee Project
 const fbuka=new Set(),GRUP_FP=[['keluar','Pengeluaran Panggungan'],['kas','Setoran Kas']];
@@ -1251,13 +1260,15 @@ document.addEventListener('toggle',e=>{const id=e.target.dataset?.fdet;if(id)e.t
 document.addEventListener('change',e=>{const t=e.target,id=t.dataset.fitem;if(!id)return;t.disabled=true;bayarFP(id,k=>k===t.dataset.key,t.checked)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fsemua]');if(!b)return;b.disabled=true;bayarFP(b.dataset.fsemua,()=>true,!!b.dataset.on)});
 function vFeeProject(){
-  const l=konser().reverse(),head=`<div class="head"><div><h1>Fee</h1><div class="mute">Pilih konser yang akan dibayarkan fee-nya.</div></div><div class="row">${feeSeg()}</div></div>`;
+  const l=konser(),head=`<div class="head"><div><h1>Fee</h1><div class="mute">Pilih konser yang akan dibayarkan fee-nya.</div></div><div class="row">${feeSeg()}</div></div>`;
   if(!l.length)return head+emptyBox('Belum ada konser.');
+  if(fpurut==='desc')l.reverse();
+  const tampil=l.filter(c=>cocokFP(teksFP(c))).length;
   const pilih=l.filter(c=>fpilih.has(c.id)&&!c.kunci),orang={};
   pilih.forEach(c=>penerima(c).filter(x=>!c.paid?.[(x.tipe==='Crew'?'c:':'p:')+x.id]).forEach(x=>{const o=orang[x.tipe+x.id]=orang[x.tipe+x.id]||{...x,n:0,l:[]};o.n+=x.n;o.l.push(`${esc(c.nama)}: ${rp(x.n)}`)}));
   const kel=t=>{const r=Object.values(orang).filter(o=>o.tipe===t);return r.length?`<h2 style="margin-top:14px">${t}</h2>${r.map(o=>`<div class="kv"><span>${esc(o.nama)}<div class="small mute">${o.l.join('<br>')}</div></span><b>${rp(o.n)}</b></div>`).join('')}`:''};
   const lainnya=GRUP_FP.map(([k,n])=>{const r=pilih.flatMap(c=>itemBayar(c).filter(i=>i.kat===k&&!sudahBayar(c,i)).map(i=>({...i,konser:c.nama})));return r.length?`<h2 style="margin-top:14px">${n}</h2>${r.map(i=>`<div class="kv"><span>${esc(i.nama)}<div class="small mute">${esc(i.konser)}</div></span><b>${rp(i.n)}</b></div>`).join('')}<div class="kv total"><span>Total ${n}</span><b>${rp(sum(r,i=>i.n))}</b></div>`:''}).join('');
-  return `${head}<div class="detail"><div class="card"><h2 style="margin-bottom:10px">Semua Konser</h2>${l.map(c=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.2)"><label style="display:flex;flex-direction:row;align-items:center;gap:12px;flex:1;cursor:pointer"><input type="checkbox" data-fp="${esc(c.id)}" ${c.kunci?'checked disabled':fpilih.has(c.id)?'checked':''}><span><b>${esc(c.nama)}</b><div class="small mute">${dt(c.tanggal)}${c.tanggal>today()?' · belum tampil':''}</div></span></label><div style="text-align:right"><b>${rp(sum(itemBayar(c).filter(i=>c.kunci||!sudahBayar(c,i)),i=>i.n))}</b><div class="small mute">${c.kunci?'total dibayar':'belum dibayar'}</div><div>${c.kunci?`<span class="tag ok">Sudah dibayar${c.dibayar?' '+dt(c.dibayar):''}</span> <button class="btn s" data-fbatal="${esc(c.id)}">Batalkan</button>`:'<span class="tag w">Belum dibayar</span>'}</div></div></div>${statusFP(c)}`).join('')}</div>
+  return `${head}<div class="detail"><div class="card"><h2 style="margin-bottom:10px">Semua Konser</h2><div class="form" style="margin-bottom:8px"><label>Cari konser<input class="f" type="search" id="fpcari" value="${esc(fpcari)}" placeholder="Nama, tempat, kota, atau tanggal" autocomplete="off"></label><label>Urutkan tanggal konser<select class="f" data-ch="fpurut"><option value="desc" ${fpurut==='desc'?'selected':''}>Terbaru ke terlama</option><option value="asc" ${fpurut==='asc'?'selected':''}>Terlama ke terbaru</option></select></label></div><div class="small mute" id="fpjumlah">${tampil} konser</div><div class="empty" id="fpkosong" ${tampil?'hidden':''}>Tidak ada konser yang cocok.</div>${l.map(c=>`<div data-fpbaris="${esc(teksFP(c))}" ${cocokFP(teksFP(c))?'':'hidden'}><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px;padding:10px 0;border-bottom:1px solid rgba(128,128,128,.2)"><label style="display:flex;flex-direction:row;align-items:center;gap:12px;flex:1;cursor:pointer"><input type="checkbox" data-fp="${esc(c.id)}" ${c.kunci?'checked disabled':fpilih.has(c.id)?'checked':''}><span><b>${esc(c.nama)}</b><div class="small mute">${dt(c.tanggal)}${c.tanggal>today()?' · belum tampil':''}</div></span></label><div style="text-align:right"><b>${rp(sum(itemBayar(c).filter(i=>c.kunci||!sudahBayar(c,i)),i=>i.n))}</b><div class="small mute">${c.kunci?'total dibayar':'belum dibayar'}</div><div>${c.kunci?`<span class="tag ok">Sudah dibayar${c.dibayar?' '+dt(c.dibayar):''}</span> <button class="btn s" data-fbatal="${esc(c.id)}">Batalkan</button>`:'<span class="tag w">Belum dibayar</span>'}</div></div></div>${statusFP(c)}</div>`).join('')}</div>
   <div class="card"><h2>Yang Harus Dilunasi</h2>${pilih.length?`<p class="small mute">${pilih.length} konser dipilih</p>${kel('Personil')}${kel('Crew')}<div class="kv total"><span>Total Fee Personil &amp; Crew</span><b>${rp(sum(Object.values(orang),o=>o.n))}</b></div>${lainnya}<div class="kv total"><span>Total Belum Dibayar</span><b>${rp(sum(pilih,c=>sum(itemBayar(c).filter(i=>!sudahBayar(c,i)),i=>i.n)))}</b></div><button class="btn p" data-fbayar style="margin-top:12px">Tandai sudah dibayar</button>`:'<p class="mute small">Centang konser di daftar untuk melihat rincian personil dan crew.</p>'}</div></div>`;
 }
 document.addEventListener('change',e=>{const t=e.target,id=t.dataset.fp;if(!id)return;t.checked?fpilih.add(id):fpilih.delete(id);t.blur();render(true)});
@@ -1862,6 +1873,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.ch==='period'){period=t.value;t.blur();render(true)}
   if(t.dataset.ch==='jsort'){jsort=t.value;t.blur();render(true)}
   if(t.dataset.ch==='fproj'){fproj=t.value;t.blur();render(true)}
+  if(t.dataset.ch==='fpurut'){fpurut=t.value;t.blur();render(true)}
   if(t.dataset.ch==='fyear'){fyear=t.value;t.blur();render(true)}
   if(t.id==='imp'&&t.files[0]){const file=t.files[0];t.value='';file.text().then(txt=>{
     let j;try{j=JSON.parse(txt);if(!j.konser||!j.anggota)throw 0}catch(x){return toast('File backup tidak valid')}
